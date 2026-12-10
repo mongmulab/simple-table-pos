@@ -1,0 +1,76 @@
+/* MUI 가 대부분의 스타일을 담당. 여기엔 배치도 캔버스 등 커스텀 요소만 둔다. */
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+}
+body {
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---- 테이블 배치도 캔버스 ---- */
+.layout-canvas {
+  position: relative;
+  width: 100%;
+  min-height: 620px;
+  background: #fff repeating-linear-gradient(0deg, transparent, transparent 39px, #eef1f5 40px),
+    repeating-linear-gradient(90deg, transparent, transparent 39px, #eef1f5 40px);
+  border: 2px solid #d7dce3;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+/* 배치도 위 테이블 박스 */
+.table-box {
+  position: absolute;
+  border-radius: 16px;
+  border: 4px solid;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  color: #fff;
+  font-weight: 700;
+  overflow: hidden;
+  padding: 4px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
+  transition: filter 0.1s;
+}
+.table-box.round {
+  border-radius: 50%;
+}
+.table-box:active {
+  filter: brightness(0.93);
+}
+.table-box .tname {
+  font-size: 20px;
+}
+.table-box .tstat {
+  font-size: 15px;
+  opacity: 0.95;
+}
+.table-box .tamt {
+  font-size: 22px;
+  font-weight: 800;
+}
+
+/* 배경 오브젝트 (입구/주방/카운터 등) */
+.obj-box {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 18px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+/* react-rnd 선택 표시 */
+.editor-selected {
+  outline: 3px dashed #1d4ed8;
+  outline-offset: 3px;
+}

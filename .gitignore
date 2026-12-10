@@ -1,0 +1,41 @@
+# Python
+backend/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+backend/build/
+backend/dist/
+
+# Node
+frontend/node_modules/
+frontend/dist/
+
+# 빌드 산출물
+release/
+*.exe
+*.zip
+
+# 런타임 데이터 (매출 DB·백업·로그·설정). 절대 올리지 않는다.
+data/
+backup/
+logs/
+config/
+
+*.db
+*.db-wal
+*.db-shm
+*.sqlite*
+*.log
+
+# 서명 키·비밀값
+*.pem
+*.key
+*.jks
+*.keystore
+keystore.properties
+.env
+.env.*
+
+# 편집기
+.vscode/
+.idea/
