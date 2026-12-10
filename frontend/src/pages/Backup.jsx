@@ -33,6 +33,7 @@ export default function Backup() {
     try {
       const res = await api.post("/api/admin/backups");
       toast(`백업 생성: ${res.filename}`, "success");
+      if (res.extra_backup && !res.extra_backup.ok) toast(res.extra_backup.message, "warning");
       load();
     } catch (e) {
       toast(e.message, "error");
@@ -40,13 +41,24 @@ export default function Backup() {
   };
 
   const restore = async (filename) => {
+    let unpaid = 0;
+    try {
+      const preview = await api.get("/api/admin/closing/preview");
+      unpaid = (preview.unpaid_tables || []).length;
+    } catch (e) {
+      toast(e.message, "error");
+      return;
+    }
+    const warn = unpaid
+      ? `\n\n결제하지 않은 주문이 ${unpaid}건 있습니다.\n복원하면 이 주문이 사라집니다.`
+      : "";
     const ok = await confirm(
-      `'${filename}' 백업으로 복원하시겠습니까?\n현재 데이터는 복원 전 자동 백업됩니다.\n복원 후 프로그램을 다시 시작해야 합니다.`,
-      { danger: true, okText: "복원" }
+      `'${filename}' 백업으로 복원하시겠습니까?\n현재 데이터는 복원 전 자동 백업됩니다.${warn}`,
+      { danger: true, okText: unpaid ? "주문을 버리고 복원" : "복원" }
     );
     if (!ok) return;
     try {
-      const res = await api.post("/api/admin/backups/restore", { filename });
+      const res = await api.post("/api/admin/backups/restore", { filename, force: unpaid > 0 });
       toast(res.message, "success");
       load();
     } catch (e) {

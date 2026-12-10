@@ -45,16 +45,100 @@ def test_backup_and_restore_roundtrip(client, admin):
     client.post(f"/api/orders/{order['id']}/pay", json={"payment_method": "CASH"})
     assert client.get("/api/today-sales").json()["total_sales"] == a["price"]
 
-    from app.database import engine
-    engine.dispose()
     res = client.post("/api/admin/backups/restore", headers=admin, json={"filename": backup})
     assert res.status_code == 200
-    engine.dispose()
 
     # 백업 뒤에 한 결제는 사라지고, 복원 직전 상태가 따로 남는다.
     assert client.get("/api/today-sales").json()["total_sales"] == 0
     names = [b["filename"] for b in client.get("/api/admin/backups", headers=admin).json()]
     assert any(n.startswith("pos_before_restore") for n in names)
+
+
+def test_restore_while_other_screens_hold_the_db_open(client, admin):
+    """영업 중 복원: 다른 화면이 DB 를 열고 있어도 복원이 끝나고 DB 가 온전해야 한다."""
+    import sqlite3
+    from app import config
+    from app.database import SessionLocal
+    from app import models
+
+    (a,) = first_menus(client, 1)
+    backup = client.post("/api/admin/backups", headers=admin).json()["filename"]
+    order = open_order(client, 1, [(a, 2)])
+    client.post(f"/api/orders/{order['id']}/pay", json={"payment_method": "CARD"})
+
+    # 다른 화면이 조회 도중인 상태(연결과 읽기 트랜잭션이 열려 있음)
+    other = SessionLocal()
+    raw = sqlite3.connect(str(config.DB_PATH))
+    try:
+        assert other.query(models.Order).count() == 1
+        raw.execute("SELECT count(*) FROM orders").fetchone()
+
+        res = client.post("/api/admin/backups/restore", headers=admin, json={"filename": backup})
+        assert res.status_code == 200, res.text
+    finally:
+        other.close()
+        raw.close()
+
+    check = sqlite3.connect(str(config.DB_PATH))
+    try:
+        assert check.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+        assert check.execute("SELECT count(*) FROM orders").fetchone()[0] == 0
+        assert check.execute("SELECT count(*) FROM menus").fetchone()[0] > 0
+    finally:
+        check.close()
+    # 복원 뒤에도 재시작 없이 주문·결제가 이어진다.
+    again = open_order(client, 1, [(a, 1)])
+    assert client.post(f"/api/orders/{again['id']}/pay", json={"payment_method": "CASH"}).status_code == 200
+    assert client.get("/api/today-sales").json()["total_sales"] == a["price"]
+
+
+def test_restore_with_unpaid_orders_needs_confirmation(client, admin):
+    (a,) = first_menus(client, 1)
+    backup = client.post("/api/admin/backups", headers=admin).json()["filename"]
+    open_order(client, 2, [(a, 1)])
+
+    res = client.post("/api/admin/backups/restore", headers=admin, json={"filename": backup})
+    assert res.status_code == 409
+    assert "1건" in res.json()["detail"]
+    assert len(client.get("/api/admin/closing/preview", headers=admin).json()["unpaid_tables"]) == 1
+
+    res = client.post("/api/admin/backups/restore", headers=admin, json={"filename": backup, "force": True})
+    assert res.status_code == 200
+    assert client.get("/api/admin/closing/preview", headers=admin).json()["unpaid_tables"] == []
+
+
+def test_closing_copies_backup_to_extra_folder(client, admin, tmp_path):
+    extra = tmp_path / "usb"
+    extra.mkdir()
+    res = client.put("/api/admin/settings", headers=admin, json={"extra_backup_dir": str(extra)})
+    assert res.status_code == 200, res.text
+
+    done = client.post("/api/admin/closing", headers=admin, json={"memo": ""}).json()
+    assert done["extra_backup"]["ok"] is True
+    assert (extra / done["backup_file"]).is_file()
+
+    # USB 를 뽑은 경우: 마감과 이 PC 백업은 되고, 경고만 돌려준다.
+    import shutil
+    shutil.rmtree(extra)
+    res = client.post("/api/admin/closing", headers=admin, json={"memo": ""})
+    assert res.status_code == 200
+    body = res.json()
+    assert body["extra_backup"]["ok"] is False
+    assert (config.BACKUP_DIR / body["backup_file"]).is_file()
+
+
+def test_extra_backup_folder_rules(client, tablet, admin, tmp_path):
+    # 폴더를 정하지 않으면 추가 백업은 없다.
+    assert client.post("/api/admin/backups", headers=admin).json()["extra_backup"] is None
+    # 없는 폴더, 상대 경로는 받지 않는다.
+    for bad in (str(tmp_path / "none"), "backup_here"):
+        assert client.put("/api/admin/settings", headers=admin, json={"extra_backup_dir": bad}).status_code == 400
+    # 태블릿에서는 로그인해도 바꿀 수 없다.
+    res = tablet.put("/api/admin/settings", headers=admin, json={"extra_backup_dir": str(tmp_path)})
+    assert res.status_code == 403
+    assert client.get("/api/admin/settings", headers=admin).json()["extra_backup_dir"] == ""
+    # 다른 설정은 태블릿에서도 그대로 저장된다.
+    assert tablet.put("/api/admin/settings", headers=admin, json={"store_name": "새 이름", "extra_backup_dir": ""}).status_code == 200
 
 
 def test_restore_rejects_paths_outside_backup_folder(client, admin):

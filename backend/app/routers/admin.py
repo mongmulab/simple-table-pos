@@ -169,6 +169,7 @@ def do_closing(
     db.commit()
 
     backup_path = backup_mod.create_backup(prefix="pos_closing")
+    extra = backup_mod.copy_to_extra_folder(backup_path)
 
     return {
         "ok": True,
@@ -176,6 +177,7 @@ def do_closing(
         "total_sales": total,
         "order_count": len(paid),
         "backup_file": backup_path.name,
+        "extra_backup": extra,
     }
 
 
@@ -188,21 +190,39 @@ def get_backups(_: str = Depends(require_admin)):
 @router.post("/backups")
 def make_backup(_: str = Depends(require_admin)):
     path = backup_mod.create_backup(prefix="pos_manual")
-    return {"ok": True, "filename": path.name}
+    return {
+        "ok": True,
+        "filename": path.name,
+        "extra_backup": backup_mod.copy_to_extra_folder(path),
+    }
 
 
 @router.post("/backups/restore")
 def restore(
     filename: str = Body(..., embed=True),
+    force: bool = Body(False, embed=True),
+    db: Session = Depends(get_db),
     _: str = Depends(require_admin),
 ):
+    # 결제하지 않은 주문이 있으면 복원으로 그 주문이 사라진다. 알고 누른 경우(force)만 진행한다.
+    unpaid = (
+        db.query(models.Order)
+        .filter(models.Order.status.in_(("OPEN", "WAIT_PAY")))
+        .count()
+    )
+    db.close()
+    if unpaid and not force:
+        raise HTTPException(
+            409,
+            f"결제하지 않은 주문이 {unpaid}건 있습니다. 복원하면 이 주문이 사라집니다. "
+            "결제나 취소를 마친 뒤 복원해 주세요.",
+        )
     try:
         backup_mod.restore_backup(filename)
     except FileNotFoundError as e:
         raise HTTPException(404, str(e))
     except ValueError as e:
         raise HTTPException(400, str(e))
-    return {
-        "ok": True,
-        "message": "복원이 완료되었습니다. 프로그램을 다시 시작해주세요.",
-    }
+    except backup_mod.RestoreError as e:
+        raise HTTPException(409, str(e))
+    return {"ok": True, "message": "복원이 완료되었습니다."}

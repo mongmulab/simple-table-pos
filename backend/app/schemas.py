@@ -202,3 +202,4 @@ class SettingsUpdate(BaseModel):
     server_port: Optional[int] = Field(default=None, ge=1024, le=65535)
     lan_access: Optional[bool] = None
     show_today_sales: Optional[bool] = None
+    extra_backup_dir: Optional[str] = Field(default=None, max_length=260)

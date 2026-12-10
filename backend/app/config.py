@@ -54,6 +54,8 @@ DEFAULT_SETTINGS = {
     "lan_access": True,
     # 꺼 두면 로그인하지 않은 화면에 오늘 매출을 보여 주지 않는다.
     "show_today_sales": True,
+    # 마감·수동 백업을 한 벌 더 복사할 폴더(USB, 클라우드 동기화 폴더). 비우면 쓰지 않는다.
+    "extra_backup_dir": "",
 }
 
 

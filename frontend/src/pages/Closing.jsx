@@ -94,6 +94,14 @@ export default function Closing() {
           <Typography sx={{ fontWeight: 800 }}>마감 완료</Typography>
           <div>{done.closing_date} · 매출 {won(done.total_sales)} · {done.order_count}건</div>
           <div>백업 파일: {done.backup_file}</div>
+          {done.extra_backup?.ok && <div>{done.extra_backup.message}</div>}
+        </Alert>
+      )}
+      {done?.extra_backup && !done.extra_backup.ok && (
+        <Alert severity="warning" sx={{ mt: 2, fontSize: "1.05rem" }}>
+          <Typography sx={{ fontWeight: 800 }}>추가 백업을 하지 못했습니다</Typography>
+          <div>{done.extra_backup.message}</div>
+          <div>이 PC 안의 백업은 정상으로 만들어졌습니다.</div>
         </Alert>
       )}
     </Box>

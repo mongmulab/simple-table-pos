@@ -24,6 +24,7 @@ export default function Settings() {
         server_port: Number(s.server_port) || 8000,
         lan_access: !!s.lan_access,
         show_today_sales: !!s.show_today_sales,
+        extra_backup_dir: (s.extra_backup_dir || "").trim(),
       };
       if (newPw) payload.admin_password = newPw;
       const res = await api.put("/api/admin/settings", payload);
@@ -67,6 +68,14 @@ export default function Settings() {
           </TextField>
           <TextField label="큰 금액 강조 기준 (원, 초록색 표시)" type="number" value={s.high_amount_threshold} onChange={(e) => setS({ ...s, high_amount_threshold: e.target.value })} fullWidth />
           <TextField label="서버 포트 (변경 시 재시작 필요)" type="number" value={s.server_port} onChange={(e) => setS({ ...s, server_port: e.target.value })} fullWidth />
+          <TextField
+            label="추가 백업 폴더 (선택)"
+            value={s.extra_backup_dir || ""}
+            placeholder="예: E:\\pos_backup"
+            helperText="마감·수동 백업을 USB 나 클라우드 동기화 폴더에도 복사합니다. 이 PC 에서만 바꿀 수 있습니다."
+            onChange={(e) => setS({ ...s, extra_backup_dir: e.target.value })}
+            fullWidth
+          />
           <FormControlLabel
             control={<Switch checked={!!s.show_today_sales} onChange={(e) => setS({ ...s, show_today_sales: e.target.checked })} />}
             label="로그인하지 않은 화면에도 오늘 매출 표시"
