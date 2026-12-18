@@ -6,6 +6,12 @@
 
 Python FastAPI + React + SQLite 로 만들었고 윈도우용 실행 파일 하나로 배포합니다.
 
+| 테이블 배치도 | 현황판 | 주문 화면 |
+|---|---|---|
+| ![테이블 배치도](docs/screenshots/layout.jpg) | ![현황판](docs/screenshots/board.jpg) | ![주문 화면](docs/screenshots/order.jpg) |
+
+화면의 가게 이름과 메뉴는 예시 데이터입니다.
+
 ## 먼저 알아 둘 것
 
 - **카드 단말기와 연결되지 않습니다.** 카드 결제는 쓰던 단말기로 하고, 이 프로그램에는 결제 수단(현금·카드·계좌이체·서비스)만 기록합니다.
